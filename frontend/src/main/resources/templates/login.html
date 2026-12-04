@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ingresar')}"></head>
+<body class="pagina-acceso">
+<main class="acceso">
+    <div class="acceso-marca">
+        <div class="logo">💳</div>
+        <h1>Billetera <strong>Unificada</strong></h1>
+        <p>Todas tus cuentas bancarias en un solo lugar.</p>
+    </div>
+
+    <form class="formulario tarjeta-acceso" th:action="@{/login}" th:object="${form}" method="post">
+        <h2>Iniciar sesión</h2>
+        <div class="alerta exito" th:if="${param.salir}">Sesión cerrada correctamente</div>
+        <div class="alerta error" th:if="${error}" th:text="${error}">Error</div>
+        <label>Correo
+            <input type="email" th:field="*{email}" required autofocus>
+        </label>
+        <label>Contraseña
+            <input type="password" th:field="*{password}" required>
+        </label>
+        <button type="submit" class="btn btn-azul btn-bloque">Ingresar</button>
+        <p class="nota">Cuenta de prueba: <code>demo@billetera.com</code> / <code>demo123</code></p>
+        <p class="nota">¿No tienes cuenta? <a th:href="@{/registro}">Regístrate</a></p>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Movimientos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <h1>📄 Movimientos de todos mis bancos</h1>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form class="filtros" th:action="@{/movimientos}" method="get">
+        <label>Mes
+            <input type="month" name="mes" th:value="${filtro.mes}">
+        </label>
+        <label>Cuenta
+            <select name="cuentaId">
+                <option value="">Todas</option>
+                <option th:each="c : ${cuentas}" th:value="${c.id}" th:text="${c.bancoNombre} + ' - ' + ${c.alias}"
+                        th:selected="${filtro.cuentaId == #strings.toString(c.id)}">Cuenta</option>
+            </select>
+        </label>
+        <label>Categoría
+            <select name="categoria">
+                <option value="">Todas</option>
+                <option th:each="cat : ${categorias}" th:value="${cat}" th:text="${cat}"
+                        th:selected="${filtro.categoria == cat}">Categoría</option>
+            </select>
+        </label>
+        <label>Tipo
+            <select name="tipo">
+                <option value="">Todos</option>
+                <option value="INGRESO" th:selected="${filtro.tipo == 'INGRESO'}">Ingresos</option>
+                <option value="EGRESO" th:selected="${filtro.tipo == 'EGRESO'}">Gastos</option>
+            </select>
+        </label>
+        <button type="submit" class="btn btn-azul">Filtrar</button>
+        <a class="btn btn-gris" th:href="@{/movimientos(mes='')}">Ver todo</a>
+    </form>
+
+    <div class="totales totales-chicos">
+        <div class="total"><span class="etiqueta">Movimientos</span>
+            <span class="valor" th:text="${movimientos.size()}">0</span></div>
+        <div class="total"><span class="etiqueta">Ingresos</span>
+            <span class="valor positivo" th:text="'$ ' + ${#numbers.formatDecimal(ingresos, 1, 'POINT', 0, 'COMMA')}">$ 0</span></div>
+        <div class="total"><span class="etiqueta">Gastos</span>
+            <span class="valor negativo" th:text="'$ ' + ${#numbers.formatDecimal(egresos, 1, 'POINT', 0, 'COMMA')}">$ 0</span></div>
+    </div>
+
+    <table class="tabla" th:unless="${movimientos.isEmpty()}">
+        <thead>
+        <tr><th>Fecha</th><th>Descripción</th><th>Banco / cuenta</th><th class="derecha">Monto</th><th>Categoría</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${movimientos}">
+            <td th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy')}">01/12/2026</td>
+            <td><strong th:text="${m.descripcion}">Descripción</strong></td>
+            <td><span th:text="${m.bancoNombre}">Banco</span><br><small th:text="${m.cuentaAlias}">Alias</small></td>
+            <td class="derecha dinero" th:classappend="${m.monto < 0} ? 'negativo' : 'positivo'"
+                th:text="${m.monto < 0 ? '- $ ' : '+ $ '} + ${#numbers.formatDecimal(m.monto.abs(), 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td>
+                <form class="cambio-categoria" th:action="@{/movimientos/{id}/categoria(id=${m.id})}" method="post">
+                    <select name="categoria" onchange="this.form.submit()" title="Cambiar categoría">
+                        <option th:each="cat : ${categorias}" th:value="${cat}"
+                                th:text="${@ui.icono(cat)} + ' ' + ${cat}" th:selected="${cat == m.categoria}">Cat</option>
+                    </select>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${movimientos.isEmpty()}">No hay movimientos con esos filtros.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

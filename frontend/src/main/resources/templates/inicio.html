@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inicio')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <div class="encabezado">
+        <div>
+            <h1>Hola, <span th:text="${r.nombre}">usuario</span> 👋</h1>
+            <p class="subtitulo">Resumen de todas tus cuentas · mes <span th:text="${r.mes}">2026-12</span></p>
+        </div>
+        <form th:action="@{/sincronizar}" method="post">
+            <button type="submit" class="btn btn-verde">🔄 Sincronizar bancos</button>
+        </form>
+    </div>
+
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="alerta error" th:each="a : ${r.alertas}">🚨 <span th:text="${a}">Alerta</span></div>
+
+    <!-- Totales -->
+    <div class="totales">
+        <div class="total total-principal">
+            <span class="etiqueta">Saldo total</span>
+            <span class="valor" th:text="'$ ' + ${#numbers.formatDecimal(r.saldoTotal ?: 0, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+            <span class="detalle" th:text="${r.totalCuentas} + ' cuentas vinculadas'">0 cuentas</span>
+        </div>
+        <div class="total">
+            <span class="etiqueta">Ingresos del mes</span>
+            <span class="valor positivo" th:text="'$ ' + ${#numbers.formatDecimal(r.ingresosMes ?: 0, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+        </div>
+        <div class="total">
+            <span class="etiqueta">Gastos del mes</span>
+            <span class="valor negativo" th:text="'$ ' + ${#numbers.formatDecimal(r.gastosMes ?: 0, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+        </div>
+    </div>
+
+    <!-- Cuentas -->
+    <h2>Mis cuentas</h2>
+    <div class="cuentas">
+        <div class="cuenta" th:each="c : ${r.cuentas}" th:style="'border-top-color:' + ${@ui.colorBanco(c.bancoCodigo)}">
+            <div class="cuenta-banco" th:text="${c.bancoNombre}">Banco</div>
+            <div class="cuenta-alias" th:text="${c.alias}">Alias</div>
+            <div class="cuenta-numero" th:text="${c.tipoCuenta} + ' · ' + ${c.numeroEnmascarado}">AHORROS · ****1234</div>
+            <div class="cuenta-saldo" th:text="'$ ' + ${#numbers.formatDecimal(c.saldo, 1, 'POINT', 0, 'COMMA')}">$ 0</div>
+            <div class="cuenta-sync" th:if="${c.ultimaSincronizacion}"
+                 th:text="'Actualizado ' + ${#temporals.format(c.ultimaSincronizacion, 'dd/MM HH:mm')}">Actualizado</div>
+            <div class="cuenta-sync" th:unless="${c.ultimaSincronizacion}">Sin sincronizar</div>
+        </div>
+        <a class="cuenta cuenta-nueva" th:href="@{/cuentas}">➕<br>Vincular cuenta</a>
+    </div>
+
+    <div class="dos-columnas">
+        <!-- Gastos por categoría -->
+        <section class="panel">
+            <h2>¿En qué se va mi plata?</h2>
+            <p class="vacio" th:if="${r.gastosPorCategoria.isEmpty()}">Aún no hay gastos este mes.</p>
+            <div class="barra-fila" th:each="g : ${r.gastosPorCategoria}">
+                <div class="barra-titulo">
+                    <span th:text="${@ui.icono(g.categoria)} + ' ' + ${g.categoria}">Categoría</span>
+                    <strong th:text="'$ ' + ${#numbers.formatDecimal(g.total, 1, 'POINT', 0, 'COMMA')}">$ 0</strong>
+                </div>
+                <div class="barra"><div class="barra-relleno" th:style="'width:' + ${g.porcentaje} + '%'"></div></div>
+                <small th:text="${g.porcentaje} + '% del gasto'">0%</small>
+            </div>
+        </section>
+
+        <!-- Presupuestos -->
+        <section class="panel">
+            <h2>Presupuestos del mes</h2>
+            <p class="vacio" th:if="${r.presupuestos.isEmpty()}">
+                No tienes presupuestos. <a th:href="@{/presupuestos/nuevo}">Crea uno</a>.
+            </p>
+            <div class="barra-fila" th:each="p : ${r.presupuestos}">
+                <div class="barra-titulo">
+                    <span th:text="${@ui.icono(p.categoria)} + ' ' + ${p.categoria}">Categoría</span>
+                    <span>
+                        <strong th:text="'$ ' + ${#numbers.formatDecimal(p.gastado, 1, 'POINT', 0, 'COMMA')}">$ 0</strong>
+                        / <span th:text="'$ ' + ${#numbers.formatDecimal(p.montoLimite, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+                    </span>
+                </div>
+                <div class="barra">
+                    <div class="barra-relleno"
+                         th:classappend="${p.excedido} ? 'rojo' : (${p.porcentaje >= 80} ? 'naranja' : 'verde')"
+                         th:style="'width:' + ${p.porcentaje > 100 ? 100 : p.porcentaje} + '%'"></div>
+                </div>
+                <small th:text="${p.porcentaje} + '% usado'">0%</small>
+            </div>
+        </section>
+    </div>
+
+    <!-- Últimos movimientos -->
+    <div class="encabezado">
+        <h2>Últimos movimientos</h2>
+        <a th:href="@{/movimientos}">Ver todos →</a>
+    </div>
+    <table class="tabla" th:unless="${r.ultimosMovimientos.isEmpty()}">
+        <thead>
+        <tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Banco</th><th class="derecha">Monto</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${r.ultimosMovimientos}">
+            <td th:text="${#temporals.format(m.fecha, 'dd/MM/yyyy')}">01/12/2026</td>
+            <td><strong th:text="${m.descripcion}">Descripción</strong></td>
+            <td th:text="${@ui.icono(m.categoria)} + ' ' + ${m.categoria}">Categoría</td>
+            <td th:text="${m.bancoNombre}">Banco</td>
+            <td class="derecha dinero" th:classappend="${m.monto < 0} ? 'negativo' : 'positivo'"
+                th:text="${m.monto < 0 ? '- $ ' : '+ $ '} + ${#numbers.formatDecimal(m.monto.abs(), 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${r.ultimosMovimientos.isEmpty()}">No hay movimientos todavía. Vincula una cuenta o sincroniza.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

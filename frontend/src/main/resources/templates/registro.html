@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Registro')}"></head>
+<body class="pagina-acceso">
+<main class="acceso">
+    <div class="acceso-marca">
+        <div class="logo">💳</div>
+        <h1>Billetera <strong>Unificada</strong></h1>
+        <p>Crea tu cuenta y vincula tus bancos.</p>
+    </div>
+
+    <form class="formulario tarjeta-acceso" th:action="@{/registro}" th:object="${form}" method="post">
+        <h2>Crear cuenta</h2>
+        <div class="alerta error" th:if="${error}" th:text="${error}">Error</div>
+        <label>Nombre completo
+            <input type="text" th:field="*{nombre}" required maxlength="100">
+        </label>
+        <label>Documento de identidad
+            <input type="text" th:field="*{documento}" maxlength="20">
+        </label>
+        <label>Correo
+            <input type="email" th:field="*{email}" required>
+        </label>
+        <label>Contraseña (mínimo 6 caracteres)
+            <input type="password" th:field="*{password}" required minlength="6">
+        </label>
+        <button type="submit" class="btn btn-verde btn-bloque">Crear cuenta</button>
+        <p class="nota">¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a></p>
+    </form>
+</main>
+</body>
+</html>

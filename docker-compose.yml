@@ -1,0 +1,106 @@
+# =====================================================================
+#  Billetera Unificada - todo el sistema con un solo comando:
+#      docker compose up --build
+#  Luego abrir  http://localhost:8090   (usuario demo@billetera.com / demo123)
+# =====================================================================
+name: billetera-unificada
+
+x-db: &db-env
+  DB_USER: root
+  DB_PASSWORD: root
+
+services:
+
+  # ---------- Base de datos (una instancia, una BD por microservicio) ----------
+  mysql:
+    image: mysql:8.4
+    container_name: billetera-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: America/Bogota
+    ports:
+      - "3307:3306"          # 3307 para no chocar con el MySQL de XAMPP
+    volumes:
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------- Microservicio de usuarios / autenticación ----------
+  usuarios-service:
+    build: ./usuarios-service
+    container_name: usuarios-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:mysql://mysql:3306/db_usuarios?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: on-failure
+
+  # ---------- Microservicio principal (dominio) ----------
+  agregador-service:
+    build: ./agregador-service
+    container_name: agregador-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:mysql://mysql:3306/db_agregador?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: on-failure
+
+  # ---------- Bancos simulados: misma imagen, 3 contenedores, 3 APIs distintas ----------
+  banco-andino:
+    build: ./bancos-simulados
+    container_name: banco-andino
+    environment:
+      BANCO_CODIGO: ANDINO
+      BANCO_NOMBRE: Banco Andino
+      BANCO_FORMATO: A
+
+  banco-pacifico:
+    build: ./bancos-simulados
+    container_name: banco-pacifico
+    environment:
+      BANCO_CODIGO: PACIFICO
+      BANCO_NOMBRE: Banco Pacífico
+      BANCO_FORMATO: B
+
+  banco-coopera:
+    build: ./bancos-simulados
+    container_name: banco-coopera
+    environment:
+      BANCO_CODIGO: COOPERA
+      BANCO_NOMBRE: CooperaCafé
+      BANCO_FORMATO: C
+
+  # ---------- API Gateway: única puerta de entrada a la API ----------
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    environment:
+      USUARIOS_URL: http://usuarios-service:8081
+      AGREGADOR_URL: http://agregador-service:8082
+    ports:
+      - "8080:8080"          # API REST (para Postman)
+    depends_on:
+      - usuarios-service
+      - agregador-service
+
+  # ---------- Interfaz web (Thymeleaf) ----------
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    ports:
+      - "8090:8090"          # Aplicación web
+    depends_on:
+      - gateway
+
+volumes:
+  mysql-data:

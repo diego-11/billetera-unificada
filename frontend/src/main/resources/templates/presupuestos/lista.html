@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Presupuestos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <div class="encabezado">
+        <h1>🎯 Presupuestos</h1>
+        <a class="btn btn-verde" th:href="@{/presupuestos/nuevo}">➕ Nuevo presupuesto</a>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form class="filtros" th:action="@{/presupuestos}" method="get">
+        <label>Mes
+            <input type="month" name="mes" th:value="${mes}">
+        </label>
+        <button type="submit" class="btn btn-azul">Ver mes</button>
+    </form>
+
+    <table class="tabla" th:unless="${presupuestos.isEmpty()}">
+        <thead>
+        <tr><th>Categoría</th><th>Mes</th><th class="derecha">Límite</th><th class="derecha">Gastado</th>
+            <th style="width:22%">Progreso</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${presupuestos}">
+            <td><strong th:text="${@ui.icono(p.categoria)} + ' ' + ${p.categoria}">Categoría</strong></td>
+            <td th:text="${p.mes}">2026-12</td>
+            <td class="derecha dinero" th:text="'$ ' + ${#numbers.formatDecimal(p.montoLimite, 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td class="derecha dinero" th:text="'$ ' + ${#numbers.formatDecimal(p.gastado, 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td>
+                <div class="barra">
+                    <div class="barra-relleno"
+                         th:classappend="${p.excedido} ? 'rojo' : (${p.porcentaje >= 80} ? 'naranja' : 'verde')"
+                         th:style="'width:' + ${p.porcentaje > 100 ? 100 : p.porcentaje} + '%'"></div>
+                </div>
+                <small th:text="${p.porcentaje} + '%'">0%</small>
+            </td>
+            <td>
+                <span class="etiqueta-estado rojo" th:if="${p.excedido}">Superado</span>
+                <span class="etiqueta-estado naranja" th:if="${!p.excedido and p.porcentaje >= 80}">Cerca del límite</span>
+                <span class="etiqueta-estado verde" th:if="${p.porcentaje < 80}">En control</span>
+            </td>
+            <td class="acciones">
+                <a class="btn btn-oscuro btn-chico" th:href="@{/presupuestos/editar/{id}(id=${p.id})}">✏️ Editar</a>
+                <form th:action="@{/presupuestos/{id}/eliminar(id=${p.id})}" method="post"
+                      onsubmit="return confirm('¿Eliminar este presupuesto?');">
+                    <button type="submit" class="btn btn-rojo btn-chico">🗑️ Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${presupuestos.isEmpty()}">No hay presupuestos para este mes.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cuentas')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <div class="encabezado">
+        <h1>🏦 Mis cuentas vinculadas</h1>
+        <form th:action="@{/sincronizar}" method="post">
+            <input type="hidden" name="volver" value="/cuentas">
+            <button type="submit" class="btn btn-verde">🔄 Sincronizar todas</button>
+        </form>
+    </div>
+
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <table class="tabla" th:unless="${cuentas.isEmpty()}">
+        <thead>
+        <tr><th>Banco</th><th>Alias</th><th>Cuenta</th><th>Tipo</th><th class="derecha">Saldo</th>
+            <th>Última sincronización</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${cuentas}">
+            <td><span class="punto" th:style="'background:' + ${@ui.colorBanco(c.bancoCodigo)}"></span>
+                <strong th:text="${c.bancoNombre}">Banco</strong></td>
+            <td th:text="${c.alias}">Alias</td>
+            <td><code th:text="${c.numeroEnmascarado}">****1234</code></td>
+            <td th:text="${c.tipoCuenta}">AHORROS</td>
+            <td class="derecha dinero" th:text="'$ ' + ${#numbers.formatDecimal(c.saldo, 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td th:text="${c.ultimaSincronizacion != null} ? ${#temporals.format(c.ultimaSincronizacion, 'dd/MM/yyyy HH:mm')} : 'Nunca'">-</td>
+            <td class="acciones">
+                <form th:action="@{/cuentas/{id}/sincronizar(id=${c.id})}" method="post">
+                    <button type="submit" class="btn btn-gris btn-chico" title="Sincronizar">🔄</button>
+                </form>
+                <a class="btn btn-oscuro btn-chico" th:href="@{/cuentas/editar/{id}(id=${c.id})}">✏️ Editar</a>
+                <form th:action="@{/cuentas/{id}/eliminar(id=${c.id})}" method="post"
+                      onsubmit="return confirm('¿Desvincular esta cuenta? Se borrarán sus movimientos importados.');">
+                    <button type="submit" class="btn btn-rojo btn-chico">🗑️ Desvincular</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${cuentas.isEmpty()}">Aún no tienes cuentas vinculadas.</p>
+
+    <section class="panel panel-form">
+        <h2>➕ Vincular una cuenta nueva</h2>
+        <p class="nota">Los bancos de este proyecto son ficticios: cualquier número de cuenta de 6 a 12 dígitos
+            es válido y el banco genera movimientos de prueba para él.</p>
+        <form class="formulario formulario-grilla" th:action="@{/cuentas/vincular}" th:object="${form}" method="post">
+            <label>Banco *
+                <select th:field="*{bancoId}" required>
+                    <option value="">-- Selecciona --</option>
+                    <option th:each="b : ${bancos}" th:value="${b.id}" th:text="${b.nombre}">Banco</option>
+                </select>
+            </label>
+            <label>Número de cuenta *
+                <input type="text" th:field="*{numeroCuenta}" required pattern="\d{6,12}" placeholder="Ej: 4005556677">
+            </label>
+            <label>Alias (opcional)
+                <input type="text" th:field="*{alias}" maxlength="50" placeholder="Ej: Cuenta de ahorros">
+            </label>
+            <label class="check">
+                <input type="checkbox" th:field="*{consentimiento}" required>
+                <span>Autorizo a Billetera Unificada a consultar el saldo y los movimientos de esta cuenta
+                    (solo lectura). Puedo revocar el permiso desvinculando la cuenta.</span>
+            </label>
+            <div class="botones">
+                <button type="submit" class="btn btn-azul">🔗 Vincular cuenta</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

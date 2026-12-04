@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | Billetera Unificada'">Billetera Unificada</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+
+<body>
+
+<header th:fragment="menu" class="menu">
+    <a class="marca" th:href="@{/}">💳 Billetera <strong>Unificada</strong></a>
+    <nav>
+        <a th:href="@{/}" th:classappend="${activo == 'inicio'} ? 'activo'">🏠 Inicio</a>
+        <a th:href="@{/cuentas}" th:classappend="${activo == 'cuentas'} ? 'activo'">🏦 Cuentas</a>
+        <a th:href="@{/movimientos}" th:classappend="${activo == 'movimientos'} ? 'activo'">📄 Movimientos</a>
+        <a th:href="@{/presupuestos}" th:classappend="${activo == 'presupuestos'} ? 'activo'">🎯 Presupuestos</a>
+        <a th:if="${esAdmin}" th:href="@{/bancos}" th:classappend="${activo == 'bancos'} ? 'activo'">⚙️ Bancos</a>
+    </nav>
+    <div class="usuario" th:if="${usuarioNombre}">
+        <span>👤 <span th:text="${usuarioNombre}">Usuario</span></span>
+        <a class="salir" th:href="@{/logout}">Salir</a>
+    </div>
+</header>
+
+<div th:fragment="mensajes">
+    <div class="alerta exito" th:if="${mensaje}">✅ <span th:text="${mensaje}">Mensaje</span></div>
+    <div class="alerta aviso" th:each="a : ${avisos}">⚠️ <span th:text="${a}">Aviso</span></div>
+    <div class="alerta error" th:if="${error}">⛔ <span th:text="${error}">Error</span></div>
+</div>
+
+<footer th:fragment="pie" class="pie">
+    Billetera Unificada · Proyecto final Desarrollo de Software III · Univalle ·
+    Bancos y datos 100% ficticios con fines académicos
+</footer>
+
+</body>
+</html>

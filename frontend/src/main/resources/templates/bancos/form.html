@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Banco')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <h1 th:text="${form.id == null} ? '⚙️ Registrar banco' : '⚙️ Editar banco'">Banco</h1>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form class="formulario" th:action="@{/bancos/guardar}" th:object="${form}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <label>Código *
+            <input type="text" th:field="*{codigo}" required maxlength="20" placeholder="ANDINO">
+        </label>
+        <label>Nombre *
+            <input type="text" th:field="*{nombre}" required maxlength="80">
+        </label>
+        <label>URL de la API *
+            <input type="text" th:field="*{urlApi}" required maxlength="150" placeholder="http://banco-andino:8083">
+        </label>
+        <label>Formato de la API (Adapter) *
+            <select th:field="*{formato}" required>
+                <option value="A">A · REST en inglés, montos con signo</option>
+                <option value="B">B · snake_case, saldo en texto, fechas dd/MM/yyyy</option>
+                <option value="C">C · valores en centavos, fechas en timestamp</option>
+            </select>
+        </label>
+        <label class="check">
+            <input type="checkbox" th:field="*{activo}">
+            <span>Banco activo (si se desactiva, no se consulta su API)</span>
+        </label>
+        <div class="botones">
+            <button type="submit" class="btn btn-azul">💾 Guardar</button>
+            <button type="submit" form="form-eliminar" class="btn btn-rojo" th:if="${form.id != null}">🗑️ Eliminar</button>
+            <a class="btn btn-gris" th:href="@{/bancos}">Cancelar</a>
+        </div>
+    </form>
+    <form id="form-eliminar" th:if="${form.id != null}" th:action="@{/bancos/{id}/eliminar(id=${form.id})}"
+          method="post" onsubmit="return confirm('¿Eliminar este banco?');"></form>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

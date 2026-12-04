@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Editar cuenta')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <h1>✏️ Editar cuenta</h1>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form class="formulario" th:action="@{/cuentas/editar/{id}(id=${cuenta.id})}" method="post">
+        <label>Banco
+            <input type="text" th:value="${cuenta.bancoNombre}" disabled>
+        </label>
+        <label>Número de cuenta
+            <input type="text" th:value="${cuenta.numeroEnmascarado}" disabled>
+        </label>
+        <label>Alias *
+            <input type="text" name="alias" th:value="${cuenta.alias}" required maxlength="50">
+        </label>
+        <div class="botones">
+            <button type="submit" class="btn btn-azul">💾 Guardar</button>
+            <button type="submit" form="form-eliminar" class="btn btn-rojo">🗑️ Desvincular</button>
+            <a class="btn btn-gris" th:href="@{/cuentas}">Cancelar</a>
+        </div>
+    </form>
+    <form id="form-eliminar" th:action="@{/cuentas/{id}/eliminar(id=${cuenta.id})}" method="post"
+          onsubmit="return confirm('¿Desvincular esta cuenta? Se borrarán sus movimientos importados.');"></form>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

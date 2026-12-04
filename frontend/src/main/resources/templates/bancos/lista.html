@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bancos')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <div class="encabezado">
+        <h1>⚙️ Bancos integrados</h1>
+        <a class="btn btn-verde" th:href="@{/bancos/nuevo}">➕ Registrar banco</a>
+    </div>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <table class="tabla" th:unless="${bancos.isEmpty()}">
+        <thead>
+        <tr><th>Código</th><th>Nombre</th><th>URL de la API</th><th>Formato</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="b : ${bancos}">
+            <td><code th:text="${b.codigo}">COD</code></td>
+            <td><span class="punto" th:style="'background:' + ${@ui.colorBanco(b.codigo)}"></span>
+                <strong th:text="${b.nombre}">Banco</strong></td>
+            <td><code th:text="${b.urlApi}">http://...</code></td>
+            <td th:text="'Adapter ' + ${b.formato}">A</td>
+            <td>
+                <span class="etiqueta-estado verde" th:if="${b.activo}">Activo</span>
+                <span class="etiqueta-estado gris" th:unless="${b.activo}">Inactivo</span>
+            </td>
+            <td class="acciones">
+                <a class="btn btn-oscuro btn-chico" th:href="@{/bancos/editar/{id}(id=${b.id})}">✏️ Editar</a>
+                <form th:action="@{/bancos/{id}/eliminar(id=${b.id})}" method="post"
+                      onsubmit="return confirm('¿Eliminar este banco?');">
+                    <button type="submit" class="btn btn-rojo btn-chico">🗑️ Eliminar</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${bancos.isEmpty()}">No hay bancos registrados.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>
