@@ -53,6 +53,21 @@ services:
         condition: service_healthy
     restart: on-failure
 
+  # ---------- FinanBot: analista de gastos y asistente de ahorro ----------
+  analisis-service:
+    build: ./analisis-service
+    container_name: analisis-service
+    environment:
+      <<: *db-env
+      DB_URL: jdbc:mysql://mysql:3306/db_analisis?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota
+      AGREGADOR_URL: http://agregador-service:8082
+    depends_on:
+      mysql:
+        condition: service_healthy
+      agregador-service:
+        condition: service_started
+    restart: on-failure
+
   # ---------- Bancos simulados: misma imagen, 3 contenedores, 3 APIs distintas ----------
   banco-andino:
     build: ./bancos-simulados
@@ -85,11 +100,13 @@ services:
     environment:
       USUARIOS_URL: http://usuarios-service:8081
       AGREGADOR_URL: http://agregador-service:8082
+      ANALISIS_URL: http://analisis-service:8084
     ports:
       - "8080:8080"          # API REST (para Postman)
     depends_on:
       - usuarios-service
       - agregador-service
+      - analisis-service
 
   # ---------- Interfaz web (Thymeleaf) ----------
   frontend:

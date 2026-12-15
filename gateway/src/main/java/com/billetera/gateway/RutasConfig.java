@@ -16,7 +16,8 @@ public class RutasConfig {
     @Bean
     public RouteLocator rutas(RouteLocatorBuilder builder,
                               @Value("${servicios.usuarios}") String usuarios,
-                              @Value("${servicios.agregador}") String agregador) {
+                              @Value("${servicios.agregador}") String agregador,
+                              @Value("${servicios.analisis}") String analisis) {
         return builder.routes()
                 .route("usuarios-service", r -> r
                         .path("/api/usuarios/**")
@@ -25,6 +26,9 @@ public class RutasConfig {
                         .path("/api/titulares/**", "/api/bancos/**", "/api/cuentas/**",
                                 "/api/presupuestos/**", "/api/movimientos/**", "/api/categorias/**")
                         .uri(agregador))
+                .route("analisis-service", r -> r
+                        .path("/api/analisis/**", "/api/metas/**")
+                        .uri(analisis))
                 .build();
     }
 }
