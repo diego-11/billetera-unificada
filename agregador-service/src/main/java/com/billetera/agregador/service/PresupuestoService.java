@@ -116,7 +116,9 @@ public class PresupuestoService {
     }
 
     private Presupuesto obtener(Long id) {
-        return repository.findById(id)
+        Presupuesto p = repository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe el presupuesto con id " + id));
+        titularService.verificarPropietario(p.getTitular());
+        return p;
     }
 }

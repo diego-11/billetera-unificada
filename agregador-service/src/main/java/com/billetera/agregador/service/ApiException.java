@@ -27,4 +27,8 @@ public class ApiException extends RuntimeException {
     public static ApiException invalido(String mensaje) {
         return new ApiException(HttpStatus.BAD_REQUEST, mensaje);
     }
+
+    public static ApiException prohibido(String mensaje) {
+        return new ApiException(HttpStatus.FORBIDDEN, mensaje);
+    }
 }
