@@ -64,7 +64,9 @@ public class MovimientoService {
     }
 
     private Movimiento obtener(Long id) {
-        return repository.findById(id)
+        Movimiento m = repository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe el movimiento con id " + id));
+        titularService.verificarPropietario(m.getCuenta().getTitular());
+        return m;
     }
 }

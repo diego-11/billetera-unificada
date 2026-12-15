@@ -8,11 +8,15 @@ import com.billetera.agregador.repository.PresupuestoRepository;
 import com.billetera.agregador.repository.TitularRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
 @Service
 public class TitularService {
+
+    public static final String HEADER_USUARIO_ID = "X-Usuario-Id";
 
     private final TitularRepository repository;
     private final CuentaVinculadaRepository cuentaRepository;
@@ -27,7 +31,8 @@ public class TitularService {
 
     @Transactional(readOnly = true)
     public List<TitularResponse> listar() {
-        return repository.findAll().stream().map(TitularResponse::de).toList();
+        Long usuarioAutenticado = requerirUsuarioAutenticado();
+        return repository.findByUsuarioId(usuarioAutenticado).map(TitularResponse::de).stream().toList();
     }
 
     @Transactional(readOnly = true)
@@ -37,12 +42,14 @@ public class TitularService {
 
     @Transactional(readOnly = true)
     public TitularResponse buscarPorUsuario(Long usuarioId) {
+        verificarUsuario(usuarioId);
         return repository.findByUsuarioId(usuarioId).map(TitularResponse::de)
                 .orElseThrow(() -> ApiException.noEncontrado("El usuario " + usuarioId + " aún no tiene perfil financiero"));
     }
 
     @Transactional
     public TitularResponse crear(TitularRequest req) {
+        verificarUsuario(req.usuarioId());
         if (repository.existsByUsuarioId(req.usuarioId())) {
             throw ApiException.conflicto("El usuario " + req.usuarioId() + " ya tiene un perfil financiero");
         }
@@ -71,8 +78,36 @@ public class TitularService {
     }
 
     Titular obtener(Long id) {
-        return repository.findById(id)
+        Titular t = repository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe el titular con id " + id));
+        verificarPropietario(t);
+        return t;
+    }
+
+    public void verificarPropietario(Titular titular) {
+        verificarUsuario(titular.getUsuarioId());
+    }
+
+    public void verificarUsuario(Long usuarioId) {
+        Long usuarioAutenticado = requerirUsuarioAutenticado();
+        if (!usuarioAutenticado.equals(usuarioId)) {
+            throw ApiException.prohibido("No tienes permiso para acceder a este titular");
+        }
+    }
+
+    public Long requerirUsuarioAutenticado() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs)) {
+            throw ApiException.prohibido("No se pudo identificar al usuario autenticado");
+        }
+        String header = attrs.getRequest().getHeader(HEADER_USUARIO_ID);
+        if (header == null || header.isBlank()) {
+            throw ApiException.prohibido("Falta la cabecera " + HEADER_USUARIO_ID);
+        }
+        try {
+            return Long.parseLong(header.trim());
+        } catch (NumberFormatException e) {
+            throw ApiException.prohibido("Cabecera " + HEADER_USUARIO_ID + " inválida");
+        }
     }
 
     private void copiar(TitularRequest req, Titular t) {

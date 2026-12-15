@@ -46,10 +46,15 @@ public class CuentaService {
 
     @Transactional(readOnly = true)
     public List<CuentaResponse> listar(Long titularId) {
-        List<CuentaVinculada> cuentas = titularId == null
-                ? repository.findAllConBanco()
-                : repository.findByTitularConBanco(titularId);
-        return cuentas.stream().map(CuentaResponse::de).toList();
+        if (titularId != null) {
+            titularService.obtener(titularId);
+            return repository.findByTitularConBanco(titularId).stream().map(CuentaResponse::de).toList();
+        }
+        Long usuarioId = titularService.requerirUsuarioAutenticado();
+        return repository.findAllConBanco().stream()
+                .filter(c -> usuarioId.equals(c.getTitular().getUsuarioId()))
+                .map(CuentaResponse::de)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -155,7 +160,9 @@ public class CuentaService {
     }
 
     private CuentaVinculada obtener(Long id) {
-        return repository.findById(id)
+        CuentaVinculada c = repository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe la cuenta vinculada con id " + id));
+        titularService.verificarPropietario(c.getTitular());
+        return c;
     }
 }
