@@ -1,18 +1,21 @@
 package com.billetera.frontend.cliente;
 
+import com.billetera.frontend.web.Sesion;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.Map;
 import java.util.function.Supplier;
 
 /**
  * Todas las llamadas del frontend pasan por el API GATEWAY (nunca directo a los servicios).
- * Convierte cualquier error HTTP en ApiException con el mensaje que envió el backend.
+ * Envía el token JWT guardado en sesión y convierte errores HTTP en ApiException.
  */
 @Component
 public class ApiClient {
@@ -20,7 +23,23 @@ public class ApiClient {
     private final RestClient rest;
 
     public ApiClient(RestClient.Builder builder, @Value("${api.gateway-url}") String gatewayUrl) {
-        this.rest = builder.baseUrl(gatewayUrl).build();
+        this.rest = builder
+                .baseUrl(gatewayUrl)
+                .requestInterceptor((request, body, execution) -> {
+                    String token = tokenDeSesion();
+                    if (token != null && !token.isBlank()) {
+                        request.getHeaders().setBearerAuth(token);
+                    }
+                    return execution.execute(request, body);
+                })
+                .build();
+    }
+
+    private String tokenDeSesion() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            return Sesion.token(attrs.getRequest().getSession(false));
+        }
+        return null;
     }
 
     public <T> T get(String uri, Class<T> tipo, Object... vars) {

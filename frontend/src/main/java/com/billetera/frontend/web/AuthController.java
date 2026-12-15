@@ -60,10 +60,12 @@ public class AuthController {
     @PostMapping("/registro")
     public String registrar(@ModelAttribute("form") RegistroForm form, HttpSession session, Model model) {
         try {
-            Usuario usuario = api.post("/api/usuarios/registro", Map.of(
+            api.post("/api/usuarios/registro", Map.of(
                     "nombre", valor(form.getNombre()),
                     "email", valor(form.getEmail()),
                     "password", valor(form.getPassword())), Usuario.class);
+            Usuario usuario = api.post("/api/usuarios/login",
+                    Map.of("email", valor(form.getEmail()), "password", valor(form.getPassword())), Usuario.class);
             iniciarSesion(usuario, form.getDocumento(), session);
             return "redirect:/cuentas";
         } catch (ApiException e) {
@@ -80,6 +82,8 @@ public class AuthController {
 
     /** Busca el perfil financiero (titular) del usuario; si no existe lo crea. Luego sincroniza bancos. */
     private void iniciarSesion(Usuario usuario, String documento, HttpSession session) {
+        // Guardamos el token primero para que ApiClient lo envíe en las consultas de titular y sincronización
+        session.setAttribute(Sesion.TOKEN, usuario.getToken());
         Titular titular;
         try {
             titular = api.get("/api/titulares/usuario/{id}", Titular.class, usuario.getId());

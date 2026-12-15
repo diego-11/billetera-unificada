@@ -9,6 +9,7 @@ public final class Sesion {
     public static final String TITULAR_ID = "titularId";
     public static final String NOMBRE = "nombre";
     public static final String ROL = "rol";
+    public static final String TOKEN = "token";
 
     private Sesion() {
     }
@@ -17,7 +18,11 @@ public final class Sesion {
         return (Long) s.getAttribute(TITULAR_ID);
     }
 
+    public static String token(HttpSession s) {
+        return s == null ? null : (String) s.getAttribute(TOKEN);
+    }
+
     public static boolean activa(HttpSession s) {
-        return s != null && s.getAttribute(TITULAR_ID) != null;
+        return s != null && s.getAttribute(TITULAR_ID) != null && s.getAttribute(TOKEN) != null;
     }
 }
