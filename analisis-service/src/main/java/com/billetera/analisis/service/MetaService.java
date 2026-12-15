@@ -1,5 +1,6 @@
 package com.billetera.analisis.service;
 
+import com.billetera.analisis.cliente.AgregadorClient;
 import com.billetera.analisis.dto.AbonoRequest;
 import com.billetera.analisis.dto.MetaRequest;
 import com.billetera.analisis.dto.MetaResponse;
@@ -16,9 +17,11 @@ import java.util.List;
 public class MetaService {
 
     private final MetaAhorroRepository repository;
+    private final AgregadorClient agregador;
 
-    public MetaService(MetaAhorroRepository repository) {
+    public MetaService(MetaAhorroRepository repository, AgregadorClient agregador) {
         this.repository = repository;
+        this.agregador = agregador;
     }
 
     @Transactional(readOnly = true)
@@ -34,6 +37,8 @@ public class MetaService {
     @Transactional
     public MetaResponse crear(MetaRequest req) {
         validarFecha(req);
+        // El titular vive en agregador-service: se confirma que exista consultando su API
+        agregador.titular(req.titularId());
         if (repository.existsByTitularIdAndNombreIgnoreCase(req.titularId(), req.nombre().trim())) {
             throw ApiException.conflicto("Ya tienes una meta llamada " + req.nombre().trim());
         }
