@@ -30,7 +30,12 @@ La primera vez tarda varios minutos porque Maven descarga las dependencias dentr
 | API REST (gateway) | http://localhost:8080/api/... |
 | MySQL | `localhost:3307` (usuario `root`, contraseña `root`) |
 
-**Usuario de prueba:** `demo@billetera.com` / `demo123`
+**Usuarios de prueba** (vienen precargados, no hay que crear nada):
+
+| Usuario | Contraseña | Rol | Para qué sirve |
+|---|---|---|---|
+| `demo@billetera.com` | `demo123` | ADMIN | Usuario principal de la demostración: 3 cuentas, 4 presupuestos y 3 metas. Ve el menú de administración. |
+| `ana@billetera.com` | `ana123` | USUARIO | Segundo usuario con sus propias cuentas. Sirve para mostrar que un usuario normal no ve la administración y que no puede consultar datos de otro (403). |
 
 Para apagarlo: `docker compose down`. Para borrar también la base de datos: `docker compose down -v`.
 
@@ -104,7 +109,19 @@ TITULAR 1 ──< N CUENTA_VINCULADA N >── 1 BANCO
 PRESUPUESTO        MOVIMIENTO
 ```
 
-Los datos iniciales se cargan automáticamente con `data.sql` en cada servicio: 3 bancos, el titular demo, 3 cuentas y 4 presupuestos del mes actual. Los movimientos se importan desde los bancos simulados al iniciar sesión.
+### 🧪 Datos de demostración
+
+Los datos se cargan solos al arrancar, con el `data.sql` de cada servicio (`INSERT IGNORE`, así que reiniciar no los duplica). Cualquier integrante que clone el repositorio y ejecute `docker compose up --build` obtiene **los mismos datos**:
+
+| Base | Datos precargados |
+|---|---|
+| `db_usuarios` | 2 usuarios: demo (ADMIN) y Ana (USUARIO) |
+| `db_agregador` | 3 bancos; titular demo con 3 cuentas (una por banco) y 4 presupuestos del mes actual; titular Ana con 2 cuentas y 2 presupuestos |
+| `db_analisis` | 4 metas de ahorro: 3 del demo (una ya cumplida) y 1 de Ana |
+
+Los **movimientos** no se guardan en `data.sql`: los entregan los bancos simulados y se importan al iniciar sesión en la web (unos 200 para el usuario demo, de los últimos 60 días). Los bancos los generan a partir del número de cuenta, así que en cualquier computador salen los mismos movimientos (las fechas se calculan desde el día actual, para que siempre haya datos del mes en curso).
+
+> Para volver a los datos iniciales (por ejemplo, después de ensayar la demostración), ejecutar `docker compose down -v` y luego `docker compose up --build`. Ojo: `-v` borra todo lo que se haya creado a mano.
 
 ---
 
@@ -180,7 +197,7 @@ POST /api/analisis/chat
 
 ## 🎬 Guion para la demostración
 
-1. Ejecutar `docker compose up --build` y entrar con el usuario demo. El tablero muestra el saldo de los 3 bancos sumado.
+1. Ejecutar `docker compose up --build` y entrar con el usuario demo. Al iniciar sesión se importan los movimientos de los bancos y el tablero muestra el saldo de los 3 bancos sumado.
 2. Ir a **Cuentas** y vincular una cuenta nueva con cualquier número de 6 a 12 dígitos. Se importan sus movimientos al instante.
 3. Ir a **Movimientos**, filtrar por categoría y cambiar la categoría de un movimiento.
 4. En **Presupuestos**, el de *Entretenimiento* (límite bajo) aparece **superado** con su alerta en el inicio.
