@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.Month;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -284,12 +285,14 @@ public class FinanBotService {
         return mes == null ? null : mes.toString();
     }
 
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private static String periodo(AnalisisGastosResponse a) {
-        return "Del " + a.desde() + " al " + a.hasta();
+        return "del " + a.desde().format(FECHA) + " al " + a.hasta().format(FECHA);
     }
 
     private static String periodo(AsistenteAhorroResponse a) {
-        return "Del " + a.desde() + " al " + a.hasta();
+        return "del " + a.desde().format(FECHA) + " al " + a.hasta().format(FECHA);
     }
 
     private static ChatResponse conPregunta(ChatRequest req, ChatResponse r) {
