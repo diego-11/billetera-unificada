@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Meta de ahorro')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <h1 th:text="${form.id == null} ? '🏁 Nueva meta de ahorro' : '🏁 Editar meta de ahorro'">Meta</h1>
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <form class="formulario" th:action="@{/metas/guardar}" th:object="${form}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <label>Nombre *
+            <input type="text" th:field="*{nombre}" required maxlength="80" placeholder="Ej: Viaje de vacaciones">
+        </label>
+        <label>Monto objetivo ($) *
+            <input type="number" th:field="*{montoObjetivo}" required min="1" step="1">
+        </label>
+        <label>Ya tengo ahorrado ($)
+            <input type="number" th:field="*{montoAhorrado}" min="0" step="1" placeholder="0">
+        </label>
+        <label>Fecha límite
+            <input type="date" th:field="*{fechaLimite}">
+        </label>
+        <p class="nota">Con fecha límite, FinanBot calcula cuánto separar cada mes para lograrla.</p>
+        <div class="botones">
+            <button type="submit" class="btn btn-azul">💾 Guardar</button>
+            <a class="btn btn-gris" th:href="@{/metas}">Cancelar</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>
