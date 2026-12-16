@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('FinanBot')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <link rel="stylesheet" th:href="@{/css/finanbot.css}">
+
+    <div class="encabezado">
+        <div>
+            <h1>🤖 FinanBot</h1>
+            <p class="subtitulo" th:if="${g.desde}">
+                Analizando del <span th:text="${#temporals.format(g.desde, 'dd/MM/yyyy')}">01/12</span>
+                al <span th:text="${#temporals.format(g.hasta, 'dd/MM/yyyy')}">16/12</span>
+                · comparado con el mismo periodo de <span th:text="${g.mesComparado}">2026-11</span>
+            </p>
+        </div>
+        <form class="filtros" th:action="@{/finanbot}" method="get">
+            <label>Mes
+                <input type="month" name="mes" th:value="${mes}">
+            </label>
+            <button type="submit" class="btn btn-azul">Analizar</button>
+        </form>
+    </div>
+
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+    <div class="alerta error" th:each="al : ${a.alertas}">🚨 <span th:text="${al}">Alerta</span></div>
+
+    <!-- Indicadores -->
+    <div class="totales">
+        <div class="total total-principal">
+            <span class="etiqueta">Gastos del periodo</span>
+            <span class="valor" th:text="'$ ' + ${#numbers.formatDecimal(g.totalGastos, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+            <span class="detalle" th:if="${g.variacionPorcentaje != null}"
+                  th:text="(${g.variacionPorcentaje >= 0} ? '▲ ' : '▼ ') + ${g.variacionPorcentaje >= 0 ? g.variacionPorcentaje : -g.variacionPorcentaje}
+                           + '% frente al mes anterior'">▲ 0%</span>
+        </div>
+        <div class="total">
+            <span class="etiqueta">Ingresos del periodo</span>
+            <span class="valor positivo" th:text="'$ ' + ${#numbers.formatDecimal(g.totalIngresos, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+        </div>
+        <div class="total">
+            <span class="etiqueta">Gasto promedio diario</span>
+            <span class="valor" th:text="'$ ' + ${#numbers.formatDecimal(g.gastoPromedioDiario, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+        </div>
+        <div class="total">
+            <span class="etiqueta">Ahorro estimado</span>
+            <span class="valor" th:classappend="${a.ahorroEstimado >= 0} ? 'positivo' : 'negativo'"
+                  th:text="${a.ahorroEstimado < 0 ? '- $ ' : '$ '} + ${#numbers.formatDecimal(a.ahorroEstimado.abs(), 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+            <span class="detalle">Estimación, no saldo garantizado</span>
+        </div>
+    </div>
+
+    <div class="dos-columnas">
+        <!-- Analista de gastos -->
+        <section class="panel">
+            <h2>🔎 Lo que encontré</h2>
+            <p class="vacio" th:if="${g.hallazgos.isEmpty()}">No hay análisis disponible.</p>
+            <ul class="hallazgos">
+                <li th:each="h, i : ${g.hallazgos}" th:if="${i.index > 0}" th:text="${h}"
+                    th:classappend="${h.startsWith('Ojo')} ? 'advertencia'">Hallazgo</li>
+            </ul>
+        </section>
+
+        <!-- Asistente de ahorro -->
+        <section class="panel">
+            <h2>💰 Presupuesto y ahorro</h2>
+            <p class="vacio" th:if="${a.sugerencias.isEmpty()}">No hay sugerencias disponibles.</p>
+            <ul class="hallazgos">
+                <li th:each="s : ${a.sugerencias}" th:text="${s}">Sugerencia</li>
+            </ul>
+        </section>
+    </div>
+
+    <!-- Comparación por categoría -->
+    <h2>📊 Gastos por categoría frente al mes anterior</h2>
+    <table class="tabla" th:unless="${g.categorias.isEmpty()}">
+        <thead>
+        <tr><th>Categoría</th><th class="derecha">Este periodo</th><th class="derecha">Periodo anterior</th>
+            <th class="derecha">Variación</th><th>Tendencia</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${g.categorias}">
+            <td><strong th:text="${@ui.icono(c.categoria)} + ' ' + ${c.categoria}">Categoría</strong>
+                <small th:text="${c.porcentajeDelTotal} + '% del gasto'">0%</small></td>
+            <td class="derecha dinero" th:text="'$ ' + ${#numbers.formatDecimal(c.gastado, 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td class="derecha dinero" th:text="'$ ' + ${#numbers.formatDecimal(c.gastadoAnterior, 1, 'POINT', 0, 'COMMA')}">$ 0</td>
+            <td class="derecha" th:text="${c.variacionPorcentaje == null} ? '—' : ((${c.variacionPorcentaje > 0} ? '+' : '') + ${c.variacionPorcentaje} + '%')">0%</td>
+            <td>
+                <span class="etiqueta-estado rojo" th:if="${c.tendencia == 'SUBIO'}">▲ Subió</span>
+                <span class="etiqueta-estado verde" th:if="${c.tendencia == 'BAJO'}">▼ Bajó</span>
+                <span class="etiqueta-estado gris" th:if="${c.tendencia == 'ESTABLE'}">＝ Estable</span>
+                <span class="etiqueta-estado naranja" th:if="${c.tendencia == 'NUEVA'}">✦ Nueva</span>
+                <span class="etiqueta-estado verde" th:if="${c.tendencia == 'SIN_GASTO'}">✓ Sin gasto</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="vacio" th:if="${g.categorias.isEmpty()}">No hay gastos para comparar. Sincroniza tus bancos desde el inicio.</p>
+
+    <!-- Chat -->
+    <section class="panel chat" id="chat">
+        <div class="encabezado">
+            <h2>💬 Pregúntale a FinanBot</h2>
+            <form th:action="@{/finanbot/limpiar}" method="post" th:unless="${chat.isEmpty()}">
+                <button type="submit" class="btn btn-gris btn-chico">Limpiar conversación</button>
+            </form>
+        </div>
+
+        <div class="chat-mensajes">
+            <div class="burbuja bot" th:if="${chat.isEmpty()}">
+                ¡Hola! Soy FinanBot. Pregúntame en qué gastas, cómo vas frente al mes pasado,
+                cómo van tus presupuestos o cuánto podrías ahorrar.
+            </div>
+            <th:block th:each="m : ${chat}">
+                <div class="burbuja usuario" th:text="${m.pregunta}">Pregunta</div>
+                <div class="burbuja bot">
+                    <p th:text="${m.respuesta}">Respuesta</p>
+                    <ul th:unless="${m.detalles == null or m.detalles.isEmpty()}">
+                        <li th:each="d : ${m.detalles}" th:text="${d}">Detalle</li>
+                    </ul>
+                    <small th:if="${m.periodo}" th:text="'Datos: ' + ${m.periodo}">Datos</small>
+                </div>
+            </th:block>
+        </div>
+
+        <div class="chat-sugeridas">
+            <form th:each="s : ${sugeridas}" th:action="@{/finanbot/preguntar}" method="post">
+                <input type="hidden" name="pregunta" th:value="${s}">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <button type="submit" class="btn btn-oscuro btn-chico" th:text="${s}">Sugerida</button>
+            </form>
+        </div>
+
+        <form class="chat-entrada" th:action="@{/finanbot/preguntar}" method="post">
+            <input type="hidden" name="mes" th:value="${mes}">
+            <input type="text" name="pregunta" maxlength="300" required autocomplete="off"
+                   placeholder="Ej: ¿Cuánto llevo en comida este mes?">
+            <button type="submit" class="btn btn-verde">Enviar</button>
+        </form>
+        <p class="nota">FinanBot solo consulta y analiza tus datos; nunca hace transferencias ni mueve tu dinero.</p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

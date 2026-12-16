@@ -19,6 +19,7 @@
         <a th:href="@{/cuentas}" th:classappend="${activo == 'cuentas'} ? 'activo'">🏦 Cuentas</a>
         <a th:href="@{/movimientos}" th:classappend="${activo == 'movimientos'} ? 'activo'">📄 Movimientos</a>
         <a th:href="@{/presupuestos}" th:classappend="${activo == 'presupuestos'} ? 'activo'">🎯 Presupuestos</a>
+        <a th:href="@{/finanbot}" th:classappend="${activo == 'finanbot'} ? 'activo'">🤖 FinanBot</a>
         <a th:if="${esAdmin}" th:href="@{/bancos}" th:classappend="${activo == 'bancos'} ? 'activo'">⚙️ Bancos</a>
         <a th:if="${esAdmin}" th:href="@{/usuarios}" th:classappend="${activo == 'usuarios'} ? 'activo'">👥 Usuarios</a>
     </nav>
