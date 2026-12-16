@@ -17,10 +17,12 @@ import java.util.List;
 public class UsuarioService {
 
     private final UsuarioRepository repository;
+    private final JwtService jwtService;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public UsuarioService(UsuarioRepository repository) {
+    public UsuarioService(UsuarioRepository repository, JwtService jwtService) {
         this.repository = repository;
+        this.jwtService = jwtService;
     }
 
     @Transactional(readOnly = true)
@@ -51,7 +53,7 @@ public class UsuarioService {
         Usuario u = repository.findByEmailIgnoreCase(req.email().trim())
                 .filter(x -> encoder.matches(req.password(), x.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
-        return UsuarioResponse.de(u);
+        return UsuarioResponse.conToken(u, jwtService.generarToken(u));
     }
 
     @Transactional

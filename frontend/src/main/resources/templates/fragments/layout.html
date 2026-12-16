@@ -20,6 +20,7 @@
         <a th:href="@{/movimientos}" th:classappend="${activo == 'movimientos'} ? 'activo'">📄 Movimientos</a>
         <a th:href="@{/presupuestos}" th:classappend="${activo == 'presupuestos'} ? 'activo'">🎯 Presupuestos</a>
         <a th:if="${esAdmin}" th:href="@{/bancos}" th:classappend="${activo == 'bancos'} ? 'activo'">⚙️ Bancos</a>
+        <a th:if="${esAdmin}" th:href="@{/usuarios}" th:classappend="${activo == 'usuarios'} ? 'activo'">👥 Usuarios</a>
     </nav>
     <div class="usuario" th:if="${usuarioNombre}">
         <span>👤 <span th:text="${usuarioNombre}">Usuario</span></span>
