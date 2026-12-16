@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Metas de ahorro')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: menu}"></header>
+
+<main class="contenedor">
+    <link rel="stylesheet" th:href="@{/css/finanbot.css}">
+
+    <div class="encabezado">
+        <div>
+            <h1>🏁 Metas de ahorro</h1>
+            <p class="subtitulo">Define para qué ahorras y FinanBot te dice cuánto separar cada mes.</p>
+        </div>
+        <div class="botones">
+            <a class="btn btn-gris" th:href="@{/finanbot}">← FinanBot</a>
+            <a class="btn btn-verde" th:href="@{/metas/nueva}">➕ Nueva meta</a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <p class="vacio" th:if="${metas.isEmpty()}">
+        Aún no tienes metas. <a th:href="@{/metas/nueva}">Crea la primera</a>.
+    </p>
+
+    <div class="metas">
+        <section class="panel meta" th:each="m : ${metas}" th:classappend="${m.cumplida} ? 'cumplida'">
+            <div class="barra-titulo">
+                <h2 th:text="${m.nombre}">Meta</h2>
+                <span class="etiqueta-estado verde" th:if="${m.cumplida}">✓ Cumplida</span>
+                <span class="etiqueta-estado gris" th:unless="${m.cumplida}" th:text="${m.porcentaje} + '%'">0%</span>
+            </div>
+
+            <div class="barra">
+                <div class="barra-relleno"
+                     th:classappend="${m.cumplida} ? 'verde' : (${m.porcentaje >= 50} ? 'naranja' : 'rojo')"
+                     th:style="'width:' + ${m.porcentaje > 100 ? 100 : m.porcentaje} + '%'"></div>
+            </div>
+            <p class="meta-montos">
+                <strong th:text="'$ ' + ${#numbers.formatDecimal(m.montoAhorrado, 1, 'POINT', 0, 'COMMA')}">$ 0</strong>
+                de <span th:text="'$ ' + ${#numbers.formatDecimal(m.montoObjetivo, 1, 'POINT', 0, 'COMMA')}">$ 0</span>
+            </p>
+
+            <ul class="meta-datos">
+                <li th:unless="${m.cumplida}">Te faltan
+                    <strong th:text="'$ ' + ${#numbers.formatDecimal(m.faltante, 1, 'POINT', 0, 'COMMA')}">$ 0</strong></li>
+                <li th:if="${m.fechaLimite}">Fecha límite:
+                    <strong th:text="${#temporals.format(m.fechaLimite, 'dd/MM/yyyy')}">01/01/2027</strong>
+                    <span th:if="${m.mesesRestantes != null and !m.cumplida}"
+                          th:text="'(' + ${m.mesesRestantes} + (${m.mesesRestantes == 1} ? ' mes)' : ' meses)')">(6 meses)</span></li>
+                <li th:unless="${m.fechaLimite}">Sin fecha límite</li>
+                <li th:if="${m.ahorroMensualSugerido != null and !m.cumplida}">Separa
+                    <strong th:text="'$ ' + ${#numbers.formatDecimal(m.ahorroMensualSugerido, 1, 'POINT', 0, 'COMMA')}">$ 0</strong>
+                    al mes para lograrla a tiempo</li>
+            </ul>
+
+            <form class="meta-abono" th:unless="${m.cumplida}" th:action="@{/metas/{id}/abonar(id=${m.id})}" method="post">
+                <input type="number" name="monto" min="1" step="1" required placeholder="Monto a abonar">
+                <button type="submit" class="btn btn-azul btn-chico">💵 Abonar</button>
+            </form>
+
+            <div class="acciones">
+                <a class="btn btn-oscuro btn-chico" th:href="@{/metas/editar/{id}(id=${m.id})}">✏️ Editar</a>
+                <form th:action="@{/metas/{id}/eliminar(id=${m.id})}" method="post"
+                      onsubmit="return confirm('¿Eliminar esta meta?');">
+                    <button type="submit" class="btn btn-rojo btn-chico">🗑️ Eliminar</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

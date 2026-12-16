@@ -16,6 +16,7 @@
                 · comparado con el mismo periodo de <span th:text="${g.mesComparado}">2026-11</span>
             </p>
         </div>
+        <a class="btn btn-verde" th:href="@{/metas}">🏁 Mis metas de ahorro</a>
         <form class="filtros" th:action="@{/finanbot}" method="get">
             <label>Mes
                 <input type="month" name="mes" th:value="${mes}">
