@@ -1,7 +1,9 @@
 package com.billetera.analisis.controller;
 
 import com.billetera.analisis.dto.AnalisisGastosResponse;
+import com.billetera.analisis.dto.AsistenteAhorroResponse;
 import com.billetera.analisis.service.AnalistaGastosService;
+import com.billetera.analisis.service.AsistenteAhorroService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -13,9 +15,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class AnalisisController {
 
     private final AnalistaGastosService analista;
+    private final AsistenteAhorroService asistente;
 
-    public AnalisisController(AnalistaGastosService analista) {
+    public AnalisisController(AnalistaGastosService analista, AsistenteAhorroService asistente) {
         this.analista = analista;
+        this.asistente = asistente;
+    }
+
+    /** GET /api/analisis/ahorro?titularId=1&mes=2026-12 (mes opcional: por defecto el actual) */
+    @GetMapping("/ahorro")
+    public AsistenteAhorroResponse ahorro(@RequestParam Long titularId, @RequestParam(required = false) String mes) {
+        return asistente.evaluar(titularId, mes);
     }
 
     /**

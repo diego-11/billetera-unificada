@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -38,11 +37,8 @@ public class AnalistaGastosService {
      * @param compararTexto mes de comparación (yyyy-MM); null = mes anterior al analizado
      */
     public AnalisisGastosResponse analizar(Long titularId, String mesTexto, String compararTexto) {
-        YearMonth mes = parsear(mesTexto, YearMonth.now());
-        YearMonth comparado = parsear(compararTexto, mes.minusMonths(1));
-        if (mes.isAfter(YearMonth.now()) || comparado.isAfter(YearMonth.now())) {
-            throw ApiException.invalido("No hay datos de meses futuros");
-        }
+        YearMonth mes = Periodos.parsearMes(mesTexto, YearMonth.now());
+        YearMonth comparado = Periodos.parsearMes(compararTexto, mes.minusMonths(1));
         if (mes.equals(comparado)) {
             throw ApiException.invalido("Elige dos meses distintos para comparar");
         }
@@ -51,7 +47,7 @@ public class AnalistaGastosService {
         List<MovimientoDto> anteriores = agregador.movimientos(titularId, comparado.toString());
 
         // Comparación justa: si el mes analizado aún no termina, se compara contra los mismos días del otro mes
-        LocalDate hasta = mes.equals(YearMonth.now()) ? ultimoDiaConDatos(actuales, mes) : mes.atEndOfMonth();
+        LocalDate hasta = Periodos.hastaConDatos(actuales, mes);
         int diaCorte = hasta.getDayOfMonth();
         LocalDate hastaComparado = comparado.atDay(Math.min(diaCorte, comparado.lengthOfMonth()));
         if (diaCorte == mes.lengthOfMonth()) {
@@ -160,25 +156,5 @@ public class AnalistaGastosService {
 
     private static BigDecimal suma(Collection<BigDecimal> valores) {
         return valores.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    /** Último día del mes en curso que tiene movimientos (o hoy si aún no hay ninguno). */
-    private static LocalDate ultimoDiaConDatos(List<MovimientoDto> movimientos, YearMonth mes) {
-        LocalDate hoy = LocalDate.now();
-        return movimientos.stream().map(MovimientoDto::fecha).filter(f -> YearMonth.from(f).equals(mes))
-                .max(Comparator.naturalOrder())
-                .map(f -> f.isAfter(hoy) ? f : hoy)
-                .orElse(hoy);
-    }
-
-    private static YearMonth parsear(String texto, YearMonth porDefecto) {
-        if (texto == null || texto.isBlank()) {
-            return porDefecto;
-        }
-        try {
-            return YearMonth.parse(texto.trim());
-        } catch (DateTimeParseException e) {
-            throw ApiException.invalido("El mes debe tener formato yyyy-MM");
-        }
     }
 }
