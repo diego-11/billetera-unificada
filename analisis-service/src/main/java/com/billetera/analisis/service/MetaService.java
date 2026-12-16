@@ -26,6 +26,7 @@ public class MetaService {
 
     @Transactional(readOnly = true)
     public List<MetaResponse> listar(Long titularId) {
+        verificarTitular(titularId);
         return repository.findByTitularIdOrderByFechaCreacionDesc(titularId).stream().map(MetaResponse::de).toList();
     }
 
@@ -37,8 +38,7 @@ public class MetaService {
     @Transactional
     public MetaResponse crear(MetaRequest req) {
         validarFecha(req);
-        // El titular vive en agregador-service: se confirma que exista consultando su API
-        agregador.titular(req.titularId());
+        verificarTitular(req.titularId());
         if (repository.existsByTitularIdAndNombreIgnoreCase(req.titularId(), req.nombre().trim())) {
             throw ApiException.conflicto("Ya tienes una meta llamada " + req.nombre().trim());
         }
@@ -90,8 +90,19 @@ public class MetaService {
         }
     }
 
+    /**
+     * El titular vive en agregador-service. Al consultarlo con el X-Usuario-Id que puso el gateway,
+     * agregador confirma que exista (si no, 404) y que pertenezca al usuario autenticado (si no, 403).
+     */
+    private void verificarTitular(Long titularId) {
+        agregador.titular(titularId);
+    }
+
+    /** Busca la meta y verifica que sea del usuario autenticado antes de devolverla. */
     private MetaAhorro obtener(Long id) {
-        return repository.findById(id)
+        MetaAhorro m = repository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe la meta de ahorro con id " + id));
+        verificarTitular(m.getTitularId());
+        return m;
     }
 }
