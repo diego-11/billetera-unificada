@@ -144,6 +144,12 @@
     </section>
 </main>
 
+<script>
+    // Muestra siempre la última respuesta de la conversación
+    const mensajes = document.querySelector('.chat-mensajes');
+    if (mensajes) mensajes.scrollTop = mensajes.scrollHeight;
+</script>
+
 <footer th:replace="~{fragments/layout :: pie}"></footer>
 </body>
 </html>
